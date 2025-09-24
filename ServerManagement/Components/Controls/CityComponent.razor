@@ -1,0 +1,52 @@
+﻿@using ServerManagement.StateStore
+
+@implements IDisposable
+@inject ChangShaOnlineServersStore ChangShaOnlineServersStore
+
+<div class="col">
+    <div class="card @(SelectedCity == City ? "border-primary" : "")" style="width:8rem">
+        <img height="80" style="object-fit:fill" src="@($"/Images/{City}.png")" class="card-img-top" alt="@City">
+        <div class="card-body">
+            <button type="button" class="btn btn-primary" @onclick="@(() => SelectCity(City))">@City</button>
+        </div>
+    </div>
+    <div>
+        @if(City.Equals("ChangSha",StringComparison.OrdinalIgnoreCase))
+        {
+            <text>@numberServersOnline</text>
+        }
+    </div>
+</div>
+
+@code {
+    private int numberServersOnline;
+    [Parameter] public string SelectedCity { get; set; } = "ChangSha";
+    [Parameter] public string City { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> SelectCityCallback{ get; set; }
+    private void SelectCity(string city)
+    {
+        SelectCityCallback.InvokeAsync(city);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if(firstRender)
+        {
+            numberServersOnline = ChangShaOnlineServersStore.GetNumberServersOnline();
+            ChangShaOnlineServersStore.AddStateChangeListeners(OnServerStatusChange);
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        ChangShaOnlineServersStore.RemoveStateChangeListeners(OnServerStatusChange);
+    }
+
+    private void OnServerStatusChange()
+    {
+        numberServersOnline = ChangShaOnlineServersStore.GetNumberServersOnline();
+        StateHasChanged();
+    }
+}

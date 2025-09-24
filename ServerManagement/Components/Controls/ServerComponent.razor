@@ -1,0 +1,109 @@
+﻿@using ServerManagement.StateStore
+
+@inject NavigationManager NavigationManager
+@inject ChangShaOnlineServersStore ChangShaOnlineServersStore
+@inject IServersEFCoreRepository ServersEFCoreRepository
+
+
+@if(Server!=null)
+{
+    <li @key="Server.ServerId" style="background-color:@GetBackgroundColor()">
+        @Server.Name in @Server.City is
+        <span style="color:@(Server.IsOnline ? "green" : "red")">
+            @(Server.IsOnline ? "online" : "offline")
+        </span>
+        &nbsp;
+        @if(Server.IsOnline)
+        {
+            <button type="button" 
+                    class="btn btn-outline-danger"
+                    @onclick="@(() => { SetServerStatus(false); })">
+                Turn Off
+            </button>
+        }
+        else
+        {
+            <button type="button"
+                    class="btn btn-outline-success"
+                    @onclick="@(() => {SetServerStatus(true);})">
+                Turn On
+            </button>
+        }
+        &nbsp;
+
+        @if(Server.IsOnline)
+        {
+            Random rd = new Random();
+            var value = rd.Next(0, 500);
+            <text>@value</text>
+        }
+        else
+        {
+            <text>N/A</text>
+        }
+
+        &nbsp;
+       @*  <a href="/servers/@Server.ServerId" class="btn btn-link">Edit</a> *@
+        <a href="/server/@Server.ServerId" class="btn btn-link">Edit</a>
+       @*  <button type="button" class="btn btn-primary" @onclick="@(()=>editingServer = !editingServer)" >Edit</button> *@
+        &nbsp;
+        <EditForm Model="Server" FormName="@($"form-server-{Server.ServerId}")"
+                  OnValidSubmit="@(()=>Delete(Server.ServerId))">
+
+            <button type="submit" class="btn btn-primary"> Delete</button>
+        </EditForm>
+        @if(editingServer)
+        {
+            <ServerManagement.Components.Pages.EditServer Id="this.Server.ServerId"></ServerManagement.Components.Pages.EditServer>
+        }
+    </li>
+}
+
+
+
+@code {
+    private bool editingServer = false;
+
+    [Parameter]
+    public Server? Server { get; set; } 
+
+    [CascadingParameter(Name ="SelectedCity")]
+    public string? SelectedCity { get; set; }
+
+    private void Delete(int id)
+    {
+        if (id > 0)
+        {
+            ServersEFCoreRepository.DeleteServer(id);
+            NavigationManager.NavigateTo("/servers",true);
+        }
+    }
+
+    private string GetBackgroundColor()
+    {
+        return "white";
+    }
+
+    private void SetServerStatus(bool status)
+    {
+        if (Server is null) return;
+        if(this.Server.IsOnline!=status)
+        {
+            if(Server.City.Equals("ChangSha",StringComparison.OrdinalIgnoreCase))
+            {
+                var num = ChangShaOnlineServersStore.GetNumberServersOnline();
+                if(status)
+                {
+                    ChangShaOnlineServersStore.SetNumberServersOnline(num + 1);
+                }
+                else if(num>0)
+                {
+                    ChangShaOnlineServersStore.SetNumberServersOnline(num - 1);
+                }
+            }
+            Server.IsOnline = status;
+            ServersEFCoreRepository.UpdateServer(this.Server.ServerId, Server);
+        }
+      
+    }
+}

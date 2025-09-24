@@ -1,0 +1,36 @@
+﻿
+@if(cities!=null && cities.Count>0)
+{
+    <div class="container-fluid text-center">
+        <div class="row w-60">
+            @foreach (var city in cities)
+            {
+                <CityComponent City="@city" 
+                    SelectedCity="@selectedCity"
+                    SelectCityCallback="HandleCitySelection"></CityComponent>
+            }
+        </div>
+    </div>
+}
+
+
+
+@code {
+    [Parameter] public EventCallback<string> SelectCityCallback { get; set; }
+
+    private List<string> cities = CitiesRepository.GetCities();
+    [Parameter]
+    public string selectedCity { get; set; } = "ChangSha";
+
+    public void ClearSelection()
+    {
+        this.selectedCity = "";
+    }
+
+    private void HandleCitySelection(string city)
+    {
+        selectedCity = city;
+
+        SelectCityCallback.InvokeAsync(city);
+    }
+}

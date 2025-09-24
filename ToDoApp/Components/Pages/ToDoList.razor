@@ -1,0 +1,29 @@
+﻿@page "/todolist"
+@rendermode InteractiveServer
+<h3>To Do</h3>
+<br/>
+
+<button type="button" 
+        class="btn btn-primary"
+        @onclick="AddTask">
+        Add Task
+</button>
+<br />
+<br />
+@if(items!=null && items.Count>0)
+{
+    <ul class="list-unstyled">
+        <ItemListComponent Items="@items"></ItemListComponent>
+    </ul>
+}
+
+@code {
+    private List<ToDoItem> items = ToDoRepository.GetItems();
+    private void AddTask()
+    {
+        ToDoRepository.AddItem(new ToDoItem { Name = "New Task" });
+        
+    }
+
+    
+}

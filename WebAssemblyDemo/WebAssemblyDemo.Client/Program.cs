@@ -1,0 +1,12 @@
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using WebAssemblyDemo.Client.Models;
+
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+
+builder.Services.AddHttpClient("ServersApi", client =>
+{
+    client.BaseAddress = new Uri("https://localhost:8008/api");
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+});
+builder.Services.AddTransient<ServersApiRepository>();
+await builder.Build().RunAsync();

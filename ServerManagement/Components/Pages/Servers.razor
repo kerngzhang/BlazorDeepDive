@@ -1,0 +1,87 @@
+﻿@page "/servers"
+@page "/servers/back_from/{cityName}"
+@using ServerManagement.StateStore
+
+@rendermode InteractiveServer
+
+@inject NavigationManager NavigationManager
+@inject ChangShaOnlineServersStore ChangShaOnlineServersStore
+@inject IServersEFCoreRepository ServersEFCoreRepository
+
+<h3>Servers</h3>
+<br/>
+<br/>
+<CityListComponent 
+    @ref="cityList" 
+    SelectCityCallback="HandleCitySelection"
+    selectedCity="@_selectedCity"></CityListComponent>
+<br/>
+
+<SearchComponent @ref ="search" 
+    SearchCallback="HandleSearchServer"
+    style="width:300px;"
+    data-my-attribute="my data">
+</SearchComponent>
+
+<br/>
+<CascadingValue Name="SelectedCity" Value="@_selectedCity">
+    <ServerListComponent @rendermode="InteractiveServer"
+                         CityName="@_selectedCity"
+                         SearchFilter="@_serverFilter">
+    </ServerListComponent>
+</CascadingValue>
+
+
+<p>
+   @*  <a href="/servers/add" class="btn btn-primary">Add Server</a> *@
+    <a href="/server" class="btn btn-primary">Add Server</a>
+</p>
+
+@code {
+    [Parameter]
+    public string? cityName{ get; set; }
+    private CityListComponent? cityList;
+    private SearchComponent? search;
+    private string _selectedCity = "ChangSha";
+    private string _serverFilter = "";
+
+
+    private void HandleSearch(MouseEventArgs args)
+    {
+        //this.servers = ServersEFCoreRepository.SearchServers(serverFilter);
+        //this.selectedCity = "";
+    }
+
+    private void HandleCitySelection(string city)
+    {
+        this._selectedCity = city;
+        this._serverFilter = string.Empty;
+        search?.ClearFilter();
+    }
+
+    private void HandleSearchServer(string filter)
+    {
+        _serverFilter = filter;
+        cityList?.ClearSelection();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if(firstRender)
+        {
+            if (NavigationManager.Uri.Contains("back_from") && !string.IsNullOrWhiteSpace(cityName))
+            {
+                this._selectedCity = cityName;
+                //需要重新渲染
+                StateHasChanged();
+            }
+
+            var serversChangSha = ServersEFCoreRepository.GetServersByCity("ChangSha");
+            if(serversChangSha is not null)
+            {
+                var num = serversChangSha.Count(c=>c.IsOnline);
+                ChangShaOnlineServersStore.SetNumberServersOnline(num);
+            }
+        }
+    }
+}

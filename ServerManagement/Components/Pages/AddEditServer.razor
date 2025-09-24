@@ -1,0 +1,123 @@
+﻿@page "/server/{id:int?}"
+
+@inject NavigationManager NavigationManager
+@inject IServersEFCoreRepository ServersEFCoreRepository
+
+@if(Id.HasValue)
+{
+    <h3>Edit Server</h3>
+}
+else
+{
+    <h3>Add Server</h3>
+}
+
+@if (server != null)
+{
+    <EditForm Model="server" FormName="formServer" OnValidSubmit="Submit">
+        <DataAnnotationsValidator></DataAnnotationsValidator>
+        <ValidationSummary></ValidationSummary>
+        @* 隐藏字段 *@
+        @if(server.ServerId>0)
+        {
+            <InputNumber @bind-Value="server.ServerId" hidden></InputNumber>
+        }
+        
+        @* <FieldComponent Label="Name 1">
+            <Control>
+                <InputText @bind-Value="server.Name"></InputText>
+            </Control>
+            <ValidationControl>
+                <ValidationMessage For="() => server.Name"></ValidationMessage>
+            </ValidationControl>
+        </FieldComponent> *@
+        <div class="row mb-3">
+            <div class="col-2">
+                <label class="col-form-label">Name</label>
+            </div>
+            <div class="col-6">
+                <InputText @bind-Value="server.Name"></InputText>
+            </div>
+            <div class="col">
+                <ValidationMessage For="() => server.Name"></ValidationMessage>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-2">
+                <label class="col-form-label">City</label>
+            </div>
+            <div class="col-6">
+                <InputText @bind-Value="server.City"></InputText>
+            </div>
+            <div class="col">
+                <ValidationMessage For="() => server.City"></ValidationMessage>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-2">
+                <label class="col-form-label">IsOnline</label>
+            </div>
+            <div class="col-6">
+                <InputCheckbox @bind-Value="server.IsOnline" class="form-check-input"></InputCheckbox>
+            </div>
+        </div>
+        <br />
+        @if(server.ServerId>0)
+        {
+            <button class="btn btn-primary" type="submit">Update</button>
+        }
+        else
+        {
+            <button class="btn btn-primary" type="submit">Save</button>
+        }
+        &nbsp;
+        <a href="/servers" class="btn btn-primary">Close</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    [SupplyParameterFromForm(FormName = "formServer")]
+    private Server? server { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? City { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // ??= : 服务器为空才检索仓库服务器
+        if(this.Id.HasValue)
+        {
+            server ??= ServersEFCoreRepository.GetServerById(Id.Value);
+        }
+        else
+        {
+            server ??= new();
+        }
+
+        if(server!=null && !string.IsNullOrWhiteSpace(City))
+        {
+            server.City = City;
+        }
+    }
+
+    private void Submit()
+    {
+        if (server != null)
+        {
+            if(Id.HasValue)
+            {
+                ServersEFCoreRepository.UpdateServer(server.ServerId, server);
+            }
+            else
+            {
+                ServersEFCoreRepository.AddServer(server);
+            }
+        }
+        NavigationManager.NavigateTo($"/servers/back_from/{server?.City}");
+    }
+}
